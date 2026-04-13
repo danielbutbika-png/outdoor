@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="מטבח 3D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffa03c">
+<meta name="description" content="הדמיה תלת-מימדית אינטראקטיבית של מטבח חוץ">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<title>מטבח החוץ שלי – 3D</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#0d0d0d;font-family:'Heebo',sans-serif;overflow:hidden;color:#fff;}
+#cc{width:100vw;height:100vh;position:relative;}
+canvas{display:block;}
+#hdr{position:absolute;top:0;left:0;right:0;padding:11px 18px;background:linear-gradient(to bottom,rgba(0,0,0,.88),transparent);display:flex;justify-content:space-between;align-items:flex-start;z-index:10;pointer-events:none;}
+#hdr h1{font-size:16px;font-weight:700;color:#f0e6d0;}
+#hdr p{font-size:10px;color:#999;margin-top:2px;}
+.badge{background:rgba(255,160,60,.12);border:1px solid rgba(255,160,60,.4);color:#ffa03c;font-size:10px;padding:3px 9px;border-radius:20px;pointer-events:auto;white-space:nowrap;}
+#ctrl{position:absolute;bottom:16px;right:16px;display:flex;flex-direction:column;gap:6px;z-index:10;}
+.cb{background:rgba(20,22,32,.75);border:1px solid rgba(255,255,255,.15);color:#ccc;font-family:'Heebo',sans-serif;font-size:11px;padding:6px 13px;border-radius:7px;cursor:pointer;backdrop-filter:blur(8px);transition:all .18s;text-align:center;white-space:nowrap;}
+.cb:hover,.cb.on{background:rgba(255,160,60,.2);border-color:rgba(255,160,60,.6);color:#ffa03c;}
+#leg{position:absolute;bottom:16px;left:16px;background:rgba(10,12,20,.78);border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:10px 14px;font-size:11px;z-index:10;min-width:155px;}
+#leg h3{font-size:10px;font-weight:700;color:#ffa03c;margin-bottom:7px;letter-spacing:.5px;text-transform:uppercase;}
+.li{display:flex;align-items:center;gap:7px;margin-bottom:4px;color:#bbb;cursor:default;position:relative;transition:color .15s;}
+.li:hover{color:#ffa03c;}
+.li[data-tip]:hover::after{content:attr(data-tip);position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%);background:rgba(8,10,20,0.97);border:1px solid rgba(255,160,60,0.5);color:#f0e6d0;font-size:11px;line-height:1.75;padding:9px 13px;border-radius:8px;white-space:pre;min-width:210px;z-index:200;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.6);}
+.ls{width:12px;height:12px;border-radius:2px;flex-shrink:0;}
+#tt{position:absolute;background:rgba(0,0,0,.9);border:1px solid rgba(255,160,60,.45);color:#f0e6d0;font-size:12px;padding:7px 11px;border-radius:7px;pointer-events:none;display:none;z-index:20;max-width:195px;line-height:1.65;}
+#nh{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.1);color:#888;font-size:11px;padding:4px 13px;border-radius:18px;z-index:10;transition:opacity 1.2s;pointer-events:none;}
+#ld{position:absolute;inset:0;background:#0d0d0d;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;transition:opacity .5s;}
+#ld h2{font-size:18px;color:#f0e6d0;margin-bottom:5px;}
+#ld p{font-size:12px;color:#666;}
+.sp{width:36px;height:36px;border:3px solid rgba(255,160,60,.18);border-top-color:#ffa03c;border-radius:50%;animation:spin .75s linear infinite;margin-bottom:13px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<div id="cc">
+<div id="ld"><div class="sp"></div><h2>מטבח חוץ 3D</h2><p>טוען...</p></div>
+<div id="hdr">
+  <div><h1>🍳 מטבח חוץ – פריסת L</h1><p>גרור לסובב · גלגל לזום · לחץ על רכיב לפרטים</p></div>
+  <div class="badge">v4 – פריסה מדויקת</div>
+</div>
+<div id="nh">גרור לסובב | גלגל: זום | Shift+גרור: הזזה</div>
+<div id="ctrl">
+  <button class="cb" onclick="sv('iso')">📐 איזומטרי</button>
+  <button class="cb" onclick="sv('north')">🧱 קיר צפון</button>
+  <button class="cb" onclick="sv('west')">🌿 קיר יציאה לגינה</button>
+  <button class="cb" onclick="sv('table')">🍽 שולחן ישיבה</button>
+  <button class="cb" onclick="sv('perg')">🏗 פרגולה</button>
+  <button class="cb" id="bperg" onclick="tPerg()" style="background:rgba(255,160,60,.22);border-color:#ffa03c;color:#ffa03c;">🏗 פרגולה</button>
+  <button class="cb" onclick="sv('east')">🧱 קיר מזרח</button>
+  <button class="cb" onclick="sv('island')">🔥 גריל + בר</button>
+  <button class="cb" onclick="sv('top')">🗺 מלמעלה</button>
+  <button class="cb" id="bwall" onclick="tWall()">🧱 הסתר קירות</button>
+  <button class="cb" id="bcab" onclick="tCab()">🗄 ארונות</button>
+  <button class="cb" id="bl" onclick="tL()">🏷 תוויות</button>
+  <button class="cb" id="bw" onclick="tW()">🔲 מסגרת</button>
+</div>
+<div id="leg">
+  <h3>מקרא — עבור עם העכבר</h3>
+  <div class="li" data-tip="רוחב: 100 ס&quot;מ | עומק: 60 ס&quot;מ | גובה: 90 ס&quot;מ&#10;כיור יחיד + ברז מים&#10;קיר מזרח z=60–160 ס&quot;מ"><div class="ls" style="background:#7aaccc"></div>כיור</div>
+  <div class="li" data-tip="Coleman Revolution 4 | 4 להבות&#10;רוחב: 140 ס&quot;מ | עומק: 75 ס&quot;מ | גובה: 90 ס&quot;מ&#10;מגרעת: 5 ס&quot;מ | חלק תחתון של ח"><div class="ls" style="background:#d4804a"></div>מנגל / גריל</div>
+  <div class="li" data-tip="טאבון / תנור פיצה&#10;רוחב: 80 ס&quot;מ | עומק: 68 ס&quot;מ | גובה: 90 ס&quot;מ&#10;קיר מזרח z=390–470 ס&quot;מ"><div class="ls" style="background:#cc6644"></div>טאבון</div>
+  <div class="li" data-tip="L=220 ס&quot;מ | רוחב: 45 ס&quot;מ | גובה: 107 ס&quot;מ&#10;4 כסאות | צלע שמאל של ח&#10;z=310–530 ס&quot;מ"><div class="ls" style="background:#5ab870"></div>בר ישיבה</div>
+  <div class="li" data-tip="קיר צפון: L=165 ס&quot;מ | עומק: 60 ס&quot;מ | גובה: 90 ס&quot;מ&#10;קיר מזרח: L=530 ס&quot;מ | עומק: 60 ס&quot;מ | גובה: 90 ס&quot;מ&#10;חומר: HPL חוץ"><div class="ls" style="background:#b2a48e"></div>ארונות / משטח</div>
+  <div class="li" data-tip="רוחב: 45 ס&quot;מ | גובה: 67 ס&quot;מ | עומק: 60 ס&quot;מ&#10;דלת אחת | גובה עליון: 85 ס&quot;מ"><div class="ls" style="background:#8a7a9a"></div>ארון יחיד</div>
+  <div class="li" data-tip="רוחב: 83 ס&quot;מ | גובה: 55 ס&quot;מ | עומק: 60 ס&quot;מ&#10;2 דלתות | גובה עליון: 85 ס&quot;מ"><div class="ls" style="background:#7a8a9a"></div>ארון כפול</div>
+  <div class="li" data-tip="רוחב: 45 ס&quot;מ | גובה: 61 ס&quot;מ | עומק: 60 ס&quot;מ&#10;3 מגירות | גובה עליון: 85 ס&quot;מ"><div class="ls" style="background:#9a8a7a"></div>3 מגירות</div>
+  <div class="li" data-tip="קיר יציאה לגינה | L=441 ס&quot;מ | H=250 ס&quot;מ&#10;ויטרינה: 330 ס&quot;מ | 3 פנלים זכוכית&#10;64 ס&quot;מ מוצק מהפינה | 47 ס&quot;מ מוצק מהסוף"><div class="ls" style="background:#d8d0c4"></div>קיר יציאה לגינה</div>
+  <div class="li" data-tip="קיר יציאה לגינה\n35 ס&quot;מ מהקצה המזרחי\nגובה: 72 ס&quot;מ"><div class="ls" style="background:#ffcc00;border-radius:50%"></div>שקע חשמל</div>
+  <div class="li" data-tip="פרגולה | 666×626 ס&quot;מ | גובה 210 ס&quot;מ&#10;קורות ראשיות: 12×20 ס&quot;מ | מרווח 150 ס&quot;מ&#10;רצי: 8×12 ס&quot;מ | מרווח 60 ס&quot;מ&#10;עמודים: 14×14 ס&quot;מ עם לוחיות מתכת"><div class="ls" style="background:#6b4e2a"></div>פרגולה</div>
+  <div class="li" data-tip="שולחן ישיבה | 180×90 ס&quot;מ | גובה 75 ס&quot;מ&#10;150 ס&quot;מ מקיר יציאה לגינה&#10;150 ס&quot;מ מבר ישיבה | 6 כסאות"><div class="ls" style="background:#5a3e28"></div>שולחן + כיסאות</div>
+  <div class="li" data-tip="חיבור בר–גריל&#10;רוחב: 45 ס&quot;מ | עומק: 75 ס&quot;מ&#10;גובה משטח: 90 ס&quot;מ"><div class="ls" style="background:#8aaa88"></div>מחבר</div>
+</div>
+<div id="tt"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════
+//  LAYOUT FROM SCREENSHOT – PAGE 2
+//
+//  Coordinate system (top-down matches screenshot):
+//    +X  = East (right in screenshot)
+//    +Z  = South (down in screenshot)
+//    Origin = NW corner of tiled area
+//
+//  TILED AREA: L-shape
+//    Full width (E-W): 6.25m  (x: 0..6.25)
+//    Full depth (N-S): 5.30m  (z: 0..5.30)
+//    NW notch cut out: top-left corner ~2.25×2.25m is open/garden
+//    → tiled starts at x=0 for z>2.25, and x=2.25 for z<2.25
+//
+//  WALL 1 – NORTH face: runs E-W at z=0, from x=2.25 to x=6.25 (4.00m)
+//    "משטח עבודה" – full length worktop
+//    depth 0.60m into room (+z)
+//
+//  WALL 2 – EAST face: runs N-S at x=6.25, from z=0 to z=5.30 (5.30m)
+//    Top→Bottom:
+//      "משטח עבודה" + "כיור (גיל)" ~100cm
+//      "משטח עבודה + מנגל" large block ~230cm  ← this is the COUNTER with built-in grill
+//      "טאבון" ~80cm
+//      "טאבון" small bottom piece ~50cm  (from screenshot: bottom unit)
+//    depth 0.60m into room (-x from east wall)
+//
+//  BAR ISLAND – freestanding, center-left
+//    "בר ישיבה" – tall vertical bar: x=2.80..3.25, z=1.60..4.30 (45cm wide, 270cm long)
+//    4 bar stools to the WEST (left) at x≈2.20
+//
+//  GRILL/MANGO attached to bar bottom:
+//    "מנגל" – x=2.80..4.20, z=4.30..5.05 (140cm wide, 75cm deep)
+//    This forms an inverted-L / T with the bar
+//
+// ═══════════════════════════════════════════════════════
+
+var pergMeshes = [];
+window.onerror = function(msg,src,line) {
+  var ld = document.getElementById('ld');
+  if(ld) ld.innerHTML = '<div style="color:#f66;font-family:Arial;padding:20px;text-align:center;direction:ltr"><b>Error line '+line+':</b><br>'+msg+'</div>';
+  return false;
+};
+
+try {
+
+var cc = document.getElementById('cc');
+var W = cc.clientWidth, H = cc.clientHeight;
+
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x141820);
+scene.fog = new THREE.FogExp2(0x141820, 0.007);
+
+var camera = new THREE.PerspectiveCamera(42, W/H, 0.1, 150);
+
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(W, H);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+cc.appendChild(renderer.domElement);
+
+// Lights
+scene.add(new THREE.AmbientLight(0xfff5e0, 0.55));
+var sun = new THREE.DirectionalLight(0xfffaee, 1.2);
+sun.position.set(-6, 16, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.width = 2048; sun.shadow.mapSize.height = 2048;
+sun.shadow.camera.left = -14; sun.shadow.camera.right = 10;
+sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12;
+sun.shadow.camera.far = 50;
+scene.add(sun);
+var fl2 = new THREE.DirectionalLight(0xb0ccff, 0.3);
+fl2.position.set(6, 5, -4);
+scene.add(fl2);
+var rim = new THREE.PointLight(0xff8820, 1.8, 18);
+rim.position.set(0, 4, -0.5);
+scene.add(rim);
+var fireL = new THREE.PointLight(0xff5500, 0.7, 2.5);
+scene.add(fireL);
+
+// State
+var objs = [], lbls = [], meshes = [], wallMeshes = [];
+var labV = true, wireV = false, wallV = true;
+
+// Helpers
+function mat(c, r, m) {
+  r = r !== undefined ? r : 0.72;
+  m = m !== undefined ? m : 0.08;
+  return new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+}
+function box(w, h, d, c, r, me) {
+  var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, r, me));
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  return mesh;
+}
+function pl(m, x, y, z) { m.position.set(x, y, z); return m; }
+function add(m, n, i) { m.userData = { name: n, info: i }; scene.add(m); objs.push(m); meshes.push(m); return m; }
+function S(m) { scene.add(m); meshes.push(m); return m; }
+function SW(m) { scene.add(m); meshes.push(m); wallMeshes.push(m); return m; }
+var TOP = 0xf0ece4;
+var C = {
+  wall: 0xe4ddd2, tile: 0xd2c9ba, garden: 0x607050,
+  cab: 0xb2a48e, sink: 0x7aaccc, grill: 0xd4804a,
+  tabun: 0xcc6644, bar: 0x5ab870, drawer: 0xa8987a,
+  metal: 0x686868, conn: 0x8aaa88, dark: 0x7a6e5e
+};
+
+// Cab helper: corner (x,z), size (w along X, d along Z), h
+function cab(x, z, w, d, h, col, nm, info) {
+  add(pl(box(w, h, d, col), x+w/2, h/2, z+d/2), nm, info);
+  S(pl(box(w+0.015, 0.04, d+0.015, TOP, 0.22, 0.05), x+w/2, h+0.02, z+d/2));
+}
+// Wall2 unit: at east wall (x=6.25), extends west by xDep, z_start..z_start+zLen
+function cab2(z0, zLen, xDep, h, col, nm, info) {
+  add(pl(box(xDep, h, zLen, col), 6.25-xDep/2, h/2, z0+zLen/2), nm, info);
+  S(pl(box(xDep+0.015, 0.04, zLen+0.015, TOP, 0.22, 0.05), 6.25-xDep/2, h+0.02, z0+zLen/2));
+}
+function dline(x, y, z, w, d) { S(pl(box(w, 0.012, d, 0x7a6850, 0.5, 0), x, y, z)); }
+
+// ── FLOOR ──────────────────────────────────────────────
+// Garden background
+var gf = new THREE.Mesh(new THREE.PlaneGeometry(16, 14), new THREE.MeshStandardMaterial({ color: C.garden, roughness: 0.95 }));
+gf.rotation.x = -Math.PI/2; pl(gf, 2.5, -0.012, 3); gf.receiveShadow = true; scene.add(gf);
+
+
+// ═══════════════════════════════════════════════════════
+//  ריצוף פורצלן דמוי עץ אגוז
+//  626cm עומק (z: 0..6.26) × 730cm רוחב (x: -1.05..6.25)
+//  אריח: 45×10cm | פריסה מקבילה לקיר יציאה לגינה
+//  דיפוז מדורג: כל שורה משוזזת 22.5cm
+// ═══════════════════════════════════════════════════════
+
+// Remove old tile meshes (replaced below)
+// Tile dimensions (in metres)
+// אריח: אורך 45cm מקביל לקיר יציאה לגינה = ציר X
+// רוחב 10cm = ציר Z
+// דיפוז מדורג: כל שורה (לאורך Z) משוזזת חצי אריח (22.5cm) לאורך X
+var TL = 0.45;   // tile LENGTH – along X (parallel to garden wall)
+var TW = 0.10;   // tile WIDTH  – along Z
+var TH = 0.012;  // thickness
+var TY = 0.001;
+
+var FX0 = -1.05, FX1 = 6.25;   // 730cm
+var FZ0 =  0.00, FZ1 = 6.26;   // 626cm
+
+var woodCols = [0x7a5c3a, 0x8a6848, 0x6e5232, 0x7e6040];
+var groutCol  = 0x3e342a;
+
+// Grout base
+var groutPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(FX1-FX0, FZ1-FZ0),
+  new THREE.MeshStandardMaterial({ color: groutCol, roughness: 0.95 })
+);
+groutPlane.rotation.x = -Math.PI/2;
+groutPlane.position.set((FX0+FX1)/2, TY-0.001, (FZ0+FZ1)/2);
+scene.add(groutPlane);
+
+// Tile geo: length along X, width along Z
+var tileGeo = new THREE.BoxGeometry(TL-0.005, TH, TW-0.004);
+var tileMats = woodCols.map(function(c){
+  return new THREE.MeshStandardMaterial({ color:c, roughness:0.62, metalness:0.02 });
+});
+
+var rowIdx = 0;
+for(var tz = FZ0; tz < FZ1; tz += TW) {
+  // Stagger: alternate Z-rows offset by half tile length along X
+  var xOff = (rowIdx % 2 === 0) ? 0 : TL * 0.5;
+  rowIdx++;
+  for(var tx = FX0 - xOff; tx < FX1 + TL; tx += TL) {
+    if(tx + TL < FX0 || tx > FX1) continue;
+    var ci = Math.abs(Math.floor(tx*9.1 + tz*17.3)) % 4;
+    var tile = new THREE.Mesh(tileGeo, tileMats[ci]);
+    tile.position.set(tx + TL/2, TY + TH/2, tz + TW/2);
+    tile.receiveShadow = true;
+    scene.add(tile);
+  }
+}
+
+
+// Grid
+var grid = new THREE.GridHelper(8, 32, 0x00000012, 0x0000000c);
+pl(grid, 3.5, 0.002, 3); scene.add(grid);
+
+// ── WALLS ──────────────────────────────────────────────
+var wH_north = 2.50, wH_east = 2.10, wT = 0.14;
+
+// WALL 1 – North, from x=2.25 to x=6.25 (4.00m), at z=0
+SW(pl(box(2.25, wH_north, wT, C.wall, 0.88, 0), 4.00+2.25/2, wH_north/2, wT/2));  // 225cm north wall
+
+// WALL 2 – East, from z=0 to z=5.30 (5.30m), at x=6.25
+SW(pl(box(wT, wH_east, 5.30, C.wall, 0.88, 0), 6.25-wT/2, wH_east/2, 2.65));
+
+// North-west wall segment: z=0..2.25 at x=2.25 (inner corner of L)
+SW(pl(box(wT, wH_north, 1.29, C.wall, 0.88, 0), 4.00+wT/2, wH_north/2, 1.29/2));  // west wall 129cm
+
+// Inner corner cap
+SW(pl(box(wT, wH_north, wT, C.wall, 0.88, 0), 4.00+wT/2, wH_north/2, wT/2));  // inner corner cap
+
+// Ghost south wall (transparent, just visual boundary)
+var gs = box(6.25, wH_east, wT, C.wall, 0.88, 0);
+gs.material = gs.material.clone();
+gs.material.transparent = true; gs.material.opacity = 0.09;
+SW(pl(gs, 3.125, wH_east/2, 5.30-wT/2));
+
+// ── WALL 1 UNITS – North (x=2.25..6.25, depth 0.60 into +z) ──────────────
+// "משטח עבודה" across full 4.00m
+cab(4.00, 0, 1.65, 0.60, 0.90, C.cab, 'משטח עבודה', 'קיר צפון | L=165 ס"מ\nעומק: 60 ס"מ | גובה: 90 ס"מ');
+dline(4.55, 0.38, 0.30, 0.82, 0.58);
+dline(5.15, 0.38, 0.30, 0.82, 0.58);
+// Backsplash
+SW(pl(box(1.65, 0.20, 0.03, 0xc8c0b0, 0.82, 0), 4.00+1.65/2, 0.99, 0.02));
+
+// Connector removed - north wall (225cm) meets east wall directly
+
+
+// ── WINDOW on North Wall ────────────────────────────────
+// 120cm wide, 90cm tall, sill at 100cm, centered on north wall
+var winW = 1.20, winH = 0.90, winSill = 1.15;
+var winX = 5.00; // center x: 65cm from east wall (6.25-0.65-0.60=5.00)
+var winZ = 0.07; // sitting in wall thickness
+
+// Outer frame (white)
+S(pl(box(winW+0.10, winH+0.10, 0.12, 0xfafaf8, 0.3, 0.05),
+  winX, winSill+winH/2, winZ));
+
+// Glass pane
+var glassMat = new THREE.MeshStandardMaterial({
+  color: 0x88ccee, roughness: 0.04, metalness: 0.0,
+  transparent: true, opacity: 0.28, side: THREE.DoubleSide
+});
+var glassMesh = new THREE.Mesh(new THREE.BoxGeometry(winW-0.04, winH-0.04, 0.02), glassMat);
+pl(glassMesh, winX, winSill+winH/2, winZ+0.01); scene.add(glassMesh); wallMeshes.push(glassMesh);
+
+// Frame cross (horizontal mid-bar)
+S(pl(box(winW+0.06, 0.05, 0.08, 0xf0eee8, 0.35, 0.05),
+  winX, winSill+winH/2, winZ));
+// Frame cross (vertical mid-bar)
+S(pl(box(0.05, winH+0.06, 0.08, 0xf0eee8, 0.35, 0.05),
+  winX, winSill+winH/2, winZ));
+
+// Window sill ledge (protrudes into room)
+S(pl(box(winW+0.16, 0.06, 0.18, 0xeeeae2, 0.4, 0.0),
+  winX, winSill, 0.09));
+
+// Sky/light behind window (emissive plane)
+var skyMat = new THREE.MeshStandardMaterial({
+  color: 0xb8d8f0, emissive: 0x8ab8d8, emissiveIntensity: 0.6,
+  roughness: 1, metalness: 0
+});
+var skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(winW-0.06, winH-0.06), skyMat);
+skyPlane.position.set(winX, winSill+winH/2, -0.01);
+scene.add(skyPlane); wallMeshes.push(skyPlane);
+
+// Window light (soft)
+var winLight = new THREE.PointLight(0xd0e8ff, 0.6, 4.0);
+pl(winLight, winX, winSill+winH/2+0.2, 0.4); scene.add(winLight); wallMeshes.push(winLight);
+
+
+// ── WALL 2 UNITS – East (z=0..5.30, depth 0.60 into -x) ──────────────────
+// Top: "משטח עבודה" + "כיור" ~100cm
+cab2(0, 0.60, 0.60, 0.90, C.cab, 'משטח עבודה', 'קיר מזרח | 60 ס"מ');
+// Sink 100cm
+cab2(0.60, 1.00, 0.60, 0.90, C.sink, 'כיור (גיל)', 'קיר מזרח | רוחב: 100 ס"מ\nכיור + ברז מים');
+// Sink bowl
+S(pl(box(0.38, 0.13, 0.30, 0x506070, 0.3, 0.5), 6.25-0.30, 0.90, 1.10));
+S(pl(box(0.04, 0.14, 0.04, C.metal, 0.2, 0.8), 6.25-0.30, 0.98, 0.72));
+S(pl(box(0.03, 0.04, 0.20, C.metal, 0.2, 0.8), 6.25-0.30, 1.12, 0.82));
+
+// Large block "משטח עבודה + מנגל" ~230cm
+// This is the counter with built-in grill on top
+cab2(1.60, 2.30, 0.60, 0.90, C.cab, 'משטח עבודה + מנגל', 'קיר מזרח | L=230 ס"מ\nמשטח עבודה ראשי עם גריל מובנה');
+// Built-in grill on this counter (top-right section, ~80cm)
+var bGeo = new THREE.TorusGeometry(0.06, 0.01, 8, 20);
+var bMat = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.2, metalness: 0.9 });
+[[6.25-0.30, 2.05],[6.25-0.30, 2.45],[6.25-0.30, 2.85],[6.25-0.30, 3.25]].forEach(function(pos) {
+  var b = new THREE.Mesh(bGeo, bMat); b.rotation.x = Math.PI/2;
+  pl(b, pos[0], 0.96, pos[1]); scene.add(b);
+});
+// Grill grate on counter
+S(pl(box(0.50, 0.04, 0.78, 0x2a2a2a, 0.15, 0.9), 6.25-0.30, 0.94, 2.45));
+pl(fireL, 6.25-0.30, 0.65, 2.65); // fire glow inside grill
+
+// Drawers section within big counter
+dline(6.25-0.30, 0.28, 3.55, 0.58, 0.43);
+dline(6.25-0.30, 0.55, 3.55, 0.58, 0.43);
+S(pl(box(0.20, 0.02, 0.02, C.metal, 0.2, 0.9), 6.25-0.30, 0.28, 3.74));
+S(pl(box(0.20, 0.02, 0.02, C.metal, 0.2, 0.9), 6.25-0.30, 0.55, 3.74));
+
+// Tabun ~80cm
+var TZ = 3.90;
+cab2(TZ, 0.80, 0.68, 0.90, C.tabun, 'טאבון', 'קיר מזרח | רוחב: 80 ס"מ\nטאבון / תנור פיצה');
+var dome = new THREE.Mesh(
+  new THREE.SphereGeometry(0.26, 14, 14, 0, Math.PI*2, 0, Math.PI/2),
+  new THREE.MeshStandardMaterial({ color: 0xaa5533, roughness: 0.75 })
+);
+pl(dome, 6.25-0.44, 0.92, TZ+0.40); dome.castShadow = true; scene.add(dome);
+S(pl(box(0.18, 0.15, 0.04, 0x1a0e0a, 0.9, 0), 6.25-0.44, 0.95, TZ+0.04));
+var tabunL = new THREE.PointLight(0xff4400, 0.8, 1.8);
+pl(tabunL, 6.25-0.44, 0.72, TZ+0.35); scene.add(tabunL);
+
+// Bottom unit ~60cm
+cab2(4.70, 0.60, 0.60, 0.90, C.cab, 'אחסון', 'קיר מזרח | 60 ס"מ');
+
+// Full counter slab wall2
+S(pl(box(0.62, 0.04, 5.30, TOP, 0.22, 0.05), 6.25-0.31, 0.92, 2.65));
+// Backsplash wall2
+SW(pl(box(0.03, 0.22, 5.30, 0xc8c0b0, 0.82, 0), 6.25-0.02, 1.01, 2.65));
+
+// ═══════════════════════════════════════════════════════
+//  ח SHAPE ISLAND
+//  קיר מזרח = right leg (x=5.65, existing)
+//  מנגל      = bottom bar  (x=4.25..5.65, z=GZ0..GZ0+GD)
+//  בר ישיבה  = left leg    (x=BAR_X..BAR_X+BAR_W, z=BAR_Z..GZ0)
+//  כסאות     = west of bar
+// ═══════════════════════════════════════════════════════
+
+// ── GRILL – Coleman Revolution 4 style, built-in ──────────────
+// ח bottom: x=4.25..5.65 (140cm), z=4.55..5.30 (75cm)
+// Recess: 15cm → grill top sits 15cm below countertop
+// Countertop at y=0.90, grill top at y=0.90-0.15=0.75
+var GX0=4.25, GZ0=4.55, GW=1.40, GD=0.75;
+var G_RECESS = 0.05;          // 5cm recess – dome clearly visible above counter
+var G_TOP    = 0.90 - G_RECESS; // y=0.75  (grill lid top)
+var G_BODY_H = 0.32;          // grill body height (below lid)
+var G_LID_H  = 0.08;          // lid thickness
+var G_Y_BASE = G_TOP - G_BODY_H; // bottom of grill unit
+
+// ── Outer body (stainless steel casing) ──────────────────────
+// Sits recessed inside the counter opening
+var grillBodyMat = new THREE.MeshStandardMaterial({
+  color: 0x9aaa9a, roughness: 0.25, metalness: 0.75
+});
+// Main body box
+var grillCasing = new THREE.Mesh(new THREE.BoxGeometry(GW, G_BODY_H+G_LID_H, GD), grillBodyMat);
+pl(grillCasing, GX0+GW/2, G_Y_BASE+(G_BODY_H+G_LID_H)/2, GZ0+GD/2);
+grillCasing.castShadow=true; grillCasing.receiveShadow=true;
+add(grillCasing, 'גריל גז Coleman Revolution 4',
+  'גריל 4 להבות | built-in\nמגרעת: 15 ס"מ\nL=140 ס"מ | עומק: 75 ס"מ');
+
+// ── Lid (dome shape approximated with scaled box + curved top) ──
+var lidMat = new THREE.MeshStandardMaterial({
+  color: 0x1a1a1a, roughness: 0.15, metalness: 0.6
+});
+// Lid base
+var lid = new THREE.Mesh(new THREE.BoxGeometry(GW-0.04, G_LID_H, GD-0.04), lidMat);
+pl(lid, GX0+GW/2, G_TOP-G_LID_H/2, GZ0+GD/2);
+lid.castShadow=true; scene.add(lid); meshes.push(lid);
+// Lid dome arch (cylinder half)
+var lidDomeGeo = new THREE.CylinderGeometry(GD*0.38, GD*0.38, GW-0.08, 24, 1, false, 0, Math.PI);
+var lidDome = new THREE.Mesh(lidDomeGeo, lidMat);
+lidDome.rotation.z = Math.PI/2;
+pl(lidDome, GX0+GW/2, G_TOP-0.01, GZ0+GD/2);
+lidDome.castShadow=true; scene.add(lidDome); meshes.push(lidDome);
+
+// Lid handle (stainless bar across top)
+var handleMat = new THREE.MeshStandardMaterial({color:0xddddcc,roughness:0.1,metalness:0.95});
+var lidHandle = new THREE.Mesh(new THREE.BoxGeometry(GW*0.55, 0.025, 0.025), handleMat);
+pl(lidHandle, GX0+GW/2, G_TOP+GD*0.34, GZ0+GD/2);
+scene.add(lidHandle); meshes.push(lidHandle);
+// Handle end caps
+[-1,1].forEach(function(s){
+  var cap=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.06,10),handleMat);
+  cap.rotation.x=Math.PI/2;
+  pl(cap, GX0+GW/2+s*(GW*0.55/2-0.01), G_TOP+GD*0.34, GZ0+GD/2);
+  scene.add(cap); meshes.push(cap);
+});
+
+// ── Countertop surround (frame around grill opening) ──────────
+// Full slab with grill cut-out: render as 4 strips around opening
+var frameMat = new THREE.MeshStandardMaterial({color:TOP,roughness:0.22,metalness:0.05});
+var fT=0.04; // slab thickness
+var fY=0.90+fT/2;
+// North strip: z=GZ0..GZ0+0.06
+S(pl(new THREE.Mesh(new THREE.BoxGeometry(GW+0.01,fT,0.06),frameMat), GX0+GW/2, fY, GZ0+0.03));
+// South strip: z=GZ0+GD-0.06..GZ0+GD
+S(pl(new THREE.Mesh(new THREE.BoxGeometry(GW+0.01,fT,0.06),frameMat), GX0+GW/2, fY, GZ0+GD-0.03));
+// West strip: x=GX0..GX0+0.06
+S(pl(new THREE.Mesh(new THREE.BoxGeometry(0.06,fT,GD+0.01),frameMat), GX0+0.03, fY, GZ0+GD/2));
+// East strip: x=GX0+GW-0.06..GX0+GW
+S(pl(new THREE.Mesh(new THREE.BoxGeometry(0.06,fT,GD+0.01),frameMat), GX0+GW-0.03, fY, GZ0+GD/2));
+
+// ── Burner knobs (front panel, 4 knobs) ──────────────────────
+var knobMat = new THREE.MeshStandardMaterial({color:0x888880,roughness:0.2,metalness:0.85});
+var indicatorMat = new THREE.MeshStandardMaterial({color:0xff4400,roughness:0.3,emissive:0xff2200,emissiveIntensity:0.5});
+[0.22,0.52,0.82,1.12].forEach(function(ox){
+  // Knob body
+  var knob=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.025,0.04,14),knobMat);
+  knob.rotation.x=Math.PI/2;
+  pl(knob, GX0+ox, G_Y_BASE+G_BODY_H*0.4, GZ0+0.025);
+  scene.add(knob); meshes.push(knob);
+  // Red indicator dot
+  var dot=new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.006,0.005,8),indicatorMat);
+  dot.rotation.x=Math.PI/2;
+  pl(dot, GX0+ox, G_Y_BASE+G_BODY_H*0.4, GZ0+0.012);
+  scene.add(dot); meshes.push(dot);
+});
+
+// ── Cooking grates (4 cast iron grates) ──────────────────────
+var grateMat = new THREE.MeshStandardMaterial({color:0x1a1a18,roughness:0.85,metalness:0.5});
+var gX_start = GX0+0.08, gX_end = GX0+GW-0.08;
+var gZ_start = GZ0+0.10, gZ_end = GZ0+GD-0.06;
+var gW_total = gX_end-gX_start, gD_total = gZ_end-gZ_start;
+var gY = G_TOP - 0.02;
+
+// 4 grate sections
+for(var gi=0; gi<4; gi++){
+  var gx = gX_start + (gW_total/4)*gi + gW_total/8;
+  // Grate base
+  var grate = new THREE.Mesh(new THREE.BoxGeometry(gW_total/4-0.015, 0.018, gD_total), grateMat);
+  pl(grate, gx, gY, GZ0+gD_total/2+0.10);
+  grate.castShadow=true; scene.add(grate); meshes.push(grate);
+  // Grate bars (horizontal rods)
+  for(var gr=0; gr<6; gr++){
+    var rod=new THREE.Mesh(new THREE.BoxGeometry(gW_total/4-0.02,0.012,0.012),grateMat);
+    pl(rod, gx, gY+0.015, GZ0+0.12+gr*(gD_total/6));
+    scene.add(rod); meshes.push(rod);
+  }
+}
+
+// ── Flame glow ────────────────────────────────────────────────
+var grillL = new THREE.PointLight(0xff5500, 0.8, 2.5);
+pl(grillL, GX0+GW/2, G_Y_BASE+0.1, GZ0+GD/2); scene.add(grillL);
+// Subtle blue pilot light along burner row
+var pilotL = new THREE.PointLight(0x4488ff, 0.3, 1.2);
+pl(pilotL, GX0+GW/2, G_Y_BASE+0.05, GZ0+GD*0.4); scene.add(pilotL);
+
+
+// ═══════════════════════════════════════════════════════
+//  קיר יציאה לגינה – פונה מערבה מקצה הקיר המקביל
+//  מ-x=4.00 (קצה דרומי של הקיר המקביל) לכיוון מערב
+//  אורך: 441cm = 4.41m  |  גובה: 250cm (wH_north)
+//  z = 1.29 (קצה הקיר המקביל)
+// ═══════════════════════════════════════════════════════
+
+var NW2_X0   = 4.00 - 4.41;  // = -0.41  (west end)
+var NW2_LEN  = 4.41;
+var NW2_Z    = 1.29;
+
+// ── קיר מוצק מזרחי (64cm): x=3.36..4.00 ───────────────
+SW(pl(box(0.64, wH_north, wT, C.wall, 0.88, 0),
+  3.68, wH_north/2, NW2_Z + wT/2));
+
+// ── חלון ויטרינה (330cm): x=0.06..3.36 ─────────────────
+// Frame top + bottom rails
+var vitW = 3.30, vitX0 = 0.06;
+var vitH = 2.20, vitSill = 0.0; // floor-to-near-ceiling vitrine
+var vitCX = vitX0 + vitW/2;
+
+// Frame top beam
+SW(pl(box(vitW, 0.12, wT, C.wall, 0.88, 0),
+  vitCX, wH_north - 0.12/2, NW2_Z + wT/2));
+// Frame bottom sill
+SW(pl(box(vitW, 0.08, wT*0.8, 0xddd8cc, 0.5, 0),
+  vitCX, 0.04, NW2_Z + wT*0.4/2));
+// Frame left post
+SW(pl(box(0.08, wH_north, wT, C.wall, 0.88, 0),
+  vitX0 + 0.04, wH_north/2, NW2_Z + wT/2));
+// Frame right post
+SW(pl(box(0.08, wH_north, wT, C.wall, 0.88, 0),
+  vitX0 + vitW - 0.04, wH_north/2, NW2_Z + wT/2));
+
+// Glass panes – 3 equal panels with thin dividers
+var panelW = (vitW - 0.08*2 - 0.04*2) / 3;
+var glassMat2 = new THREE.MeshStandardMaterial({
+  color: 0x99ccdd, roughness: 0.02, metalness: 0.0,
+  transparent: true, opacity: 0.22, side: THREE.DoubleSide
+});
+var frameDivMat = new THREE.MeshStandardMaterial({color:0xd8d0c4,roughness:0.4,metalness:0.1});
+for(var vi=0; vi<3; vi++){
+  var px = vitX0 + 0.08 + vi*(panelW + 0.04) + panelW/2;
+  // Glass
+  var gp = new THREE.Mesh(
+    new THREE.BoxGeometry(panelW, wH_north - 0.16, 0.008), glassMat2);
+  pl(gp, px, (wH_north-0.16)/2 + 0.08, NW2_Z + 0.004);
+  scene.add(gp); wallMeshes.push(gp);
+  // Divider post between panels
+  if(vi < 2){
+    var div = new THREE.Mesh(
+      new THREE.BoxGeometry(0.04, wH_north, wT*0.6), frameDivMat);
+    pl(div, vitX0 + 0.08 + (vi+1)*(panelW+0.04) - 0.02, wH_north/2, NW2_Z + wT*0.3);
+    scene.add(div); wallMeshes.push(div);
+  }
+}
+// Reflection light inside vitrine
+var vitLight = new THREE.PointLight(0xeef5ff, 0.35, 5.0);
+pl(vitLight, vitCX, 1.5, NW2_Z - 0.5); scene.add(vitLight);
+
+// ── קיר מוצק מערבי (47cm): x=-0.41..0.06 ───────────────
+SW(pl(box(0.47, wH_north, wT, C.wall, 0.88, 0),
+  NW2_X0 + 0.47/2, wH_north/2, NW2_Z + wT/2));
+
+// ── עמוד פינה (corner cap) בנקודת החיבור x=4.00, z=0..1.29 ──
+// Already have NW wall at x=4.00+wT/2; new wall meets it at (4.00, 1.29)
+// Add a cap block
+SW(pl(box(wT, wH_north, wT, C.wall, 0.88, 0),
+  4.00 + wT/2, wH_north/2, NW2_Z + wT/2));
+
+// garden floor handled by main gf plane
+
+// ── BAR / בר ישיבה ────────────────────────────────
+// Left leg of ח: runs NORTH from grill north face (GZ0)
+// x = GX0-BAR_W .. GX0  (flush with west face of grill)
+// z = GZ0-BAR_D .. GZ0  (going north)
+var BAR_W = 0.45, BAR_D = 2.20;  // bar south = GZ0+GD = 5.30
+var BAR_X = GX0 - BAR_W;   // = 3.80  (west face of bar)
+var BAR_Z = (GZ0+GD) - BAR_D;  // = 3.10  (bar south face = 5.30, same as grill)
+
+// Bar body
+add(pl(box(BAR_W, 0.90, BAR_D, C.bar, 0.70, 0.05),
+  BAR_X+BAR_W/2, 0.45, BAR_Z+BAR_D/2),
+  'בר ישיבה', 'L=220 ס"מ | רוחב: 45 ס"מ\nH=107 ס"מ | 4 כסאות\nצלע שמאל של ח');
+
+// Bar raised top (overhangs west toward stools, 28cm)
+S(pl(box(BAR_W+0.28, 0.06, BAR_D+0.02, TOP, 0.18, 0.08),
+  BAR_X - 0.14, 1.07, BAR_Z+BAR_D/2));
+
+// Riser fascia on west face
+S(pl(box(0.04, 0.17, BAR_D, 0x90b090, 0.65, 0.05),
+  BAR_X - 0.01, 0.98, BAR_Z+BAR_D/2));
+
+// Support pegs under overhang
+[BAR_Z+0.28, BAR_Z+0.83, BAR_Z+1.38, BAR_Z+1.93].forEach(function(bz) {
+  var peg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.17, 10),
+    new THREE.MeshStandardMaterial({ color: 0x888878, roughness: 0.4, metalness: 0.4 }));
+  pl(peg, BAR_X-0.03, 0.985, bz); peg.castShadow = true; scene.add(peg);
+});
+
+// ── CORNER JOINT (bar meets grill) ─────────────────
+// Thin cap at the SW corner of the ח (where bar south face meets grill west face)
+S(pl(box(BAR_W+0.01, 0.04, GD+0.01, TOP, 0.22, 0.05),
+  BAR_X+BAR_W/2, 0.92, GZ0+GD/2));
+
+// ── 4 BAR STOOLS – west of bar ────────────────────
+var stoolX = BAR_X - 0.38;
+[BAR_Z+0.28, BAR_Z+0.83, BAR_Z+1.38, BAR_Z+1.93].forEach(function(sz) {
+  var seat = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.05, 18),
+    new THREE.MeshStandardMaterial({ color: 0x7a6050, roughness: 0.65 }));
+  pl(seat, stoolX, 0.76, sz); seat.castShadow = true; scene.add(seat);
+  var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.76, 8),
+    new THREE.MeshStandardMaterial({ color: C.metal, roughness: 0.2, metalness: 0.9 }));
+  pl(leg, stoolX, 0.38, sz); scene.add(leg);
+  var foot = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.014, 8, 18),
+    new THREE.MeshStandardMaterial({ color: C.metal, roughness: 0.2, metalness: 0.9 }));
+  foot.rotation.x = Math.PI/2; pl(foot, stoolX, 0.27, sz); scene.add(foot);
+});
+
+
+// ── טלוויזיה על קיר מזרח ────────────────────────────
+// מרחק 240cm מקיר צפון → z=2.40
+// גובה 200cm מריצפה → y=2.00 (תחתית מסך)
+// פונה מערבה (במקביל לקיר הצפוני)
+var tvZ = 2.40, tvY = 2.00 - 0.28; // center y: top edge at 200cm (2.00-0.28=1.72)
+var tvW = 1.10, tvH_scr = 0.56, tvD = 0.06;
+
+// גוף הטלוויזיה
+var tvBody = new THREE.Mesh(
+  new THREE.BoxGeometry(tvD, tvH_scr+0.06, tvW+0.06),
+  new THREE.MeshStandardMaterial({ color: 0x181820, roughness: 0.3, metalness: 0.6 })
+);
+pl(tvBody, 6.25-wT-tvD/2, tvY, tvZ);
+tvBody.castShadow = true;
+add(tvBody, 'טלוויזיה', 'קיר מזרח | z=240cm מקיר צפון\nגובה תחתית: 200cm\nפונה מערבה');
+
+// מסך (זכוכית כהה)
+var tvScreen = new THREE.Mesh(
+  new THREE.BoxGeometry(0.01, tvH_scr, tvW),
+  new THREE.MeshStandardMaterial({
+    color: 0x0a0e18, roughness: 0.05, metalness: 0.1,
+    transparent: true, opacity: 0.92
+  })
+);
+pl(tvScreen, 6.25-wT-tvD-0.005, tvY, tvZ);
+scene.add(tvScreen);
+
+// זוהר מסך (emissive glow)
+var tvGlow = new THREE.Mesh(
+  new THREE.BoxGeometry(0.005, tvH_scr*0.88, tvW*0.92),
+  new THREE.MeshStandardMaterial({
+    color: 0x1a2a3a, emissive: 0x0a1828,
+    emissiveIntensity: 0.8, roughness: 1
+  })
+);
+pl(tvGlow, 6.25-wT-tvD-0.008, tvY, tvZ);
+scene.add(tvGlow);
+
+// אור רך מהמסך
+var tvLight = new THREE.PointLight(0x4488cc, 0.4, 3.0);
+pl(tvLight, 6.25-wT-tvD-0.3, tvY, tvZ);
+scene.add(tvLight);
+
+// זרוע קיר (wall bracket)
+var tvArm = new THREE.Mesh(
+  new THREE.BoxGeometry(0.12, 0.04, 0.04),
+  new THREE.MeshStandardMaterial({ color: 0x555560, roughness: 0.4, metalness: 0.8 })
+);
+pl(tvArm, 6.25-wT-0.06, tvY, tvZ);
+scene.add(tvArm);
+
+
+// ═══════════════════════════════════════════════════════
+//  CABINETS & DRAWERS UNDER COUNTER
+//  Top edge of all units = worktop (90cm) - 5cm gap = 85cm
+//  Gap between units = 10cm
+//  Single: W=45, H=67 | Double: W=83, H=55 | Drawers: W=45, H=61
+// ═══════════════════════════════════════════════════════
+var cabMeshes = [];  // for show/hide toggle
+
+function makeCabUnit(type, x, y_top, z, w, h, d, wallAxis, unitInfo) {
+  // wallAxis 'x' = north wall: unit width along X, front face at z+d (facing south)
+  // wallAxis 'z' = east wall:  unit width along Z, front face at x-d (facing west)
+  var col = type==='single' ? 0x8a7a9a : type==='double' ? 0x7a8a9a : 0x9a8a7a;
+  var y_bottom = y_top - h;
+  var cy = y_bottom + h/2;
+
+  // Body center
+  var bx = wallAxis==='x' ? x + w/2    : x;           // x-wall: center along x
+  var bz = wallAxis==='z' ? z + w/2    : z + d/2;     // z-wall: center along z; x-wall: center in depth
+  var gw = wallAxis==='x' ? w          : d;
+  var gd = wallAxis==='x' ? d          : w;
+
+  // Front face position (where handles/doors go)
+  // x-wall: front is at z+d (south-facing)
+  // z-wall: front is at x-d (west-facing)  = bx - d/2
+  var frontZ = wallAxis==='x' ? z + d + 0.003 : bz;   // just proud of front face
+  var frontX = wallAxis==='z' ? x - d/2 - 0.003 : bx;
+
+  // Body
+  var body = new THREE.Mesh(
+    new THREE.BoxGeometry(gw, h, gd),
+    new THREE.MeshStandardMaterial({ color: col, roughness: 0.65, metalness: 0.08 })
+  );
+  pl(body, bx, cy, bz);
+  body.castShadow = true; body.receiveShadow = true;
+  var tName = type==='single'?'ארון יחיד':type==='double'?'ארון כפול':'3 מגירות';
+  var iStr = tName+'\n'+(unitInfo||'')+'\n'+'רוחב: '+(w*100).toFixed(0)+' | גובה: '+(h*100).toFixed(0)+' | עומק: '+(d*100).toFixed(0)+' ס"מ';
+  body.userData = { name: tName, info: iStr };
+  scene.add(body); objs.push(body); cabMeshes.push(body);
+
+  var handleMat = new THREE.MeshStandardMaterial({ color: 0xc0c0c8, roughness: 0.15, metalness: 0.95 });
+
+  if(type === 'drawers') {
+    var nDrawers = 3;
+    var dh = (h - 0.06) / nDrawers;
+    for(var i=0; i<nDrawers; i++) {
+      var dy = y_bottom + 0.03 + dh*(i+0.5);
+      // Drawer face panel
+      var dpw = wallAxis==='x' ? w - 0.03 : 0.008;
+      var dpd = wallAxis==='z' ? w - 0.03 : 0.008;
+      var panel = new THREE.Mesh(
+        new THREE.BoxGeometry(dpw, dh-0.02, dpd),
+        new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 })
+      );
+      pl(panel, frontX, dy, frontZ); scene.add(panel); cabMeshes.push(panel);
+      // Horizontal bar handle
+      var hw = wallAxis==='x' ? w*0.45 : 0.012;
+      var hd = wallAxis==='z' ? w*0.45 : 0.012;
+      var hdl = new THREE.Mesh(
+        new THREE.BoxGeometry(hw, 0.018, hd),
+        handleMat
+      );
+      pl(hdl, frontX, dy, frontZ + (wallAxis==='x' ? 0.012 : 0));
+      if(wallAxis==='z') pl(hdl, frontX - 0.012, dy, frontZ);
+      scene.add(hdl); cabMeshes.push(hdl);
+    }
+  } else {
+    var nDoors = type==='double' ? 2 : 1;
+    var doorSpan = wallAxis==='x' ? w : w;
+    var dw_each = (doorSpan - 0.04 - (nDoors-1)*0.02) / nDoors;
+    for(var j=0; j<nDoors; j++) {
+      // Door panel
+      var door_cx_x = wallAxis==='x' ? x + 0.02 + dw_each*(j+0.5) + j*0.02 : frontX;
+      var door_cx_z = wallAxis==='z' ? z + 0.02 + dw_each*(j+0.5) + j*0.02 : frontZ;
+      var dpw2 = wallAxis==='x' ? dw_each      : 0.010;
+      var dpd2 = wallAxis==='z' ? dw_each      : 0.010;
+      var door = new THREE.Mesh(
+        new THREE.BoxGeometry(dpw2, h-0.04, dpd2),
+        new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, metalness: 0.05 })
+      );
+      pl(door, door_cx_x, cy, door_cx_z);
+      if(wallAxis==='x') door.position.z = frontZ;
+      if(wallAxis==='z') door.position.x = frontX;
+      scene.add(door); cabMeshes.push(door);
+      // Vertical bar handle
+      var hdl2 = new THREE.Mesh(
+        new THREE.BoxGeometry(
+          wallAxis==='x' ? 0.015 : 0.012,
+          h * 0.32,
+          wallAxis==='z' ? 0.015 : 0.012
+        ),
+        handleMat
+      );
+      var hpos_x = wallAxis==='x' ? door_cx_x : frontX - 0.014;
+      var hpos_z = wallAxis==='z' ? door_cx_z : frontZ + 0.014;
+      pl(hdl2, hpos_x, cy, hpos_z);
+      scene.add(hdl2); cabMeshes.push(hdl2);
+    }
+  }
+}
+
+var CAB_TOP = 0.85;  // 90cm worktop - 5cm = 85cm
+var CAB_D  = 0.60;  // depth 60cm
+
+// ── WALL 1 – NORTH (units along x, depth into +z) ──────────────
+// Available: x=4.00..5.65 (165cm)
+// Layout: S(45) + gap(10) + R(45) + gap(10) + S(45) = 155cm
+// קיר צפון: ארון כפול בלבד, מתחיל x=4.00, עומק זהה למשטח (60cm) → לא בולט
+makeCabUnit('double',  4.41, CAB_TOP, 0,       0.83, 0.55, CAB_D, 'x', 'קיר צפון | מרוכז במשטח');
+
+// ── WALL 2 – EAST (units along z, depth into -x from x=6.25) ───
+// Zone A: z=0..0.60 (60cm) – drawers near sink
+makeCabUnit('drawers', 6.25-CAB_D/2, CAB_TOP, 0.05, 0.45, 0.61, CAB_D, 'z', 'קיר מזרח | לפני הכיור | z=5-50');
+// ── ארון כפול מתחת לכיור ────────────────────────────
+makeCabUnit('double', 6.25-CAB_D/2, CAB_TOP, 0.685, 0.83, 0.55, CAB_D, 'z', 'קיר מזרח | מתחת לכיור | z=68-151');
+
+
+// Zone B: z=1.60..3.90 (230cm) – S+R+S+R = 210cm
+makeCabUnit('single',  6.25-CAB_D/2, CAB_TOP, 1.60, 0.45, 0.67, CAB_D, 'z', 'קיר מזרח | אזור B | z=160-205');
+makeCabUnit('drawers', 6.25-CAB_D/2, CAB_TOP, 2.15, 0.45, 0.61, CAB_D, 'z', 'קיר מזרח | אזור B | z=215-260');
+makeCabUnit('single',  6.25-CAB_D/2, CAB_TOP, 2.70, 0.45, 0.67, CAB_D, 'z', 'קיר מזרח | אזור B | z=270-315');
+makeCabUnit('drawers', 6.25-CAB_D/2, CAB_TOP, 3.25, 0.45, 0.61, CAB_D, 'z', 'קיר מזרח | אזור B | z=325-370');
+
+// Zone C: z=4.70..5.30 (60cm) – single cabinet
+makeCabUnit('single',  6.25-CAB_D/2, CAB_TOP, 4.775, 0.45, 0.67, CAB_D, 'z', 'קיר מזרח | אחרי טאבון | z=477-522');
+
+
+// ── שקע חשמל – קיר יציאה לגינה ─────────────────────────
+// 35cm מהקצה המערבי (x=-0.41+0.35=-0.06), גובה 72cm
+var SOCK_X = 4.00 - 0.35;   // = 3.65 (35cm from east end)
+var SOCK_Y =  0.72;
+var SOCK_Z =  1.29;          // על פני הקיר
+
+// קופסת שקע (לבן/אפור, בולט 1.5cm מהקיר)
+var sockBox = new THREE.Mesh(
+  new THREE.BoxGeometry(0.09, 0.09, 0.015),
+  new THREE.MeshStandardMaterial({ color: 0xf0eeea, roughness: 0.5, metalness: 0.05 })
+);
+pl(sockBox, SOCK_X, SOCK_Y, SOCK_Z + wT/2 + 0.0075);
+sockBox.castShadow = true;
+add(sockBox, 'שקע חשמל',
+  'קיר יציאה לגינה\n35 ס"מ מהקצה המזרחי\nגובה: 72 ס"מ מהריצפה');
+
+// שני שקעים (עיגולים)
+var holeGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.016, 16);
+var holeMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 });
+[-0.022, 0.022].forEach(function(ox) {
+  var hole = new THREE.Mesh(holeGeo, holeMat);
+  hole.rotation.x = Math.PI/2;
+  pl(hole, SOCK_X + ox, SOCK_Y, SOCK_Z + wT/2 + 0.016);
+  scene.add(hole); meshes.push(hole);
+});
+
+// נקודת ארקה (מלבן תחתון)
+var earth = new THREE.Mesh(
+  new THREE.BoxGeometry(0.008, 0.016, 0.016),
+  holeMat
+);
+pl(earth, SOCK_X, SOCK_Y - 0.022, SOCK_Z + wT/2 + 0.016);
+scene.add(earth); meshes.push(earth);
+
+// סימון צהוב (חשמל)
+var elecSign = new THREE.Mesh(
+  new THREE.BoxGeometry(0.006, 0.025, 0.003),
+  new THREE.MeshStandardMaterial({ color: 0xffcc00, roughness: 0.4, emissive: 0xffaa00, emissiveIntensity: 0.3 })
+);
+pl(elecSign, SOCK_X + 0.038, SOCK_Y + 0.005, SOCK_Z + wT/2 + 0.016);
+scene.add(elecSign); meshes.push(elecSign);
+
+
+// ═══════════════════════════════════════════════════════
+//  שולחן ישיבה עם 6 כיסאות
+//  מרכז: x=2.30, z=2.93
+//  150cm מקיר יציאה לגינה | 150cm מבר ישיבה
+//  שולחן: 180×90cm, גובה 75cm
+// ═══════════════════════════════════════════════════════
+
+var TCX = 0.54, TCZ = 2.93;  // קצה מערבי של קיר יציאה לגינה + 5cm פנים
+var TBL_L = 1.80, TBL_W = 0.90, TBL_H = 0.75, TBL_TOP = 0.05;
+
+// ── משטח שולחן ────────────────────────────────────────
+var tableTopMat = new THREE.MeshStandardMaterial({
+  color: 0x5a3e28, roughness: 0.35, metalness: 0.05
+});
+var tableTop = new THREE.Mesh(
+  new THREE.BoxGeometry(TBL_L, TBL_TOP, TBL_W), tableTopMat
+);
+pl(tableTop, TCX, TBL_H + TBL_TOP/2, TCZ);
+tableTop.castShadow = true; tableTop.receiveShadow = true;
+add(tableTop, 'שולחן ישיבה',
+  '6 כסאות | 180×90 ס"מ\nגובה: 75 ס"מ\n150 ס"מ מקיר יציאה לגינה\n150 ס"מ מבר ישיבה');
+
+// רגלי שולחן (4) – נירוסטה כהה
+var legMat = new THREE.MeshStandardMaterial({color:0x3a3a3a,roughness:0.25,metalness:0.85});
+var legGeo = new THREE.BoxGeometry(0.06, TBL_H, 0.06);
+[[-0.80,-0.38],[0.80,-0.38],[-0.80,0.38],[0.80,0.38]].forEach(function(o){
+  var leg = new THREE.Mesh(legGeo, legMat);
+  pl(leg, TCX+o[0], TBL_H/2, TCZ+o[1]);
+  leg.castShadow=true; scene.add(leg); meshes.push(leg);
+});
+
+// מוט אופקי מחבר רגלים (stretcher)
+var strGeo = new THREE.BoxGeometry(TBL_L-0.14, 0.04, 0.04);
+var str1 = new THREE.Mesh(strGeo,legMat); pl(str1,TCX,0.28,TCZ-0.38); scene.add(str1);
+var str2 = new THREE.Mesh(strGeo,legMat); pl(str2,TCX,0.28,TCZ+0.38); scene.add(str2);
+
+// ── 6 כיסאות ──────────────────────────────────────────
+var seatMat  = new THREE.MeshStandardMaterial({color:0x8a7060,roughness:0.7,metalness:0.0});
+var backMat  = new THREE.MeshStandardMaterial({color:0x7a6050,roughness:0.72,metalness:0.0});
+var cLegMat  = new THREE.MeshStandardMaterial({color:0x3a3a3a,roughness:0.25,metalness:0.85});
+var cushMat  = new THREE.MeshStandardMaterial({color:0xc8b898,roughness:0.8,metalness:0.0});
+
+// Chair definition: [x, z, rotation_y]  rotation=angle facing table center
+var chairDefs = [
+  [TCX-0.55, TCZ-0.72, 0],          // north-west → faces south
+  [TCX+0.55, TCZ-0.72, 0],          // north-east → faces south
+  [TCX-0.55, TCZ+0.72, Math.PI],    // south-west → faces north
+  [TCX+0.55, TCZ+0.72, Math.PI],    // south-east → faces north
+  [TCX-1.35, TCZ,      Math.PI/2],  // west end   → faces east
+  [TCX+1.35, TCZ,     -Math.PI/2],  // east end   → faces west
+];
+
+chairDefs.forEach(function(def) {
+  var cx2=def[0], cz2=def[1], ry=def[2];
+  var g = new THREE.Group();
+
+  // Seat cushion
+  var seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 0.42), cushMat);
+  seat.position.set(0, 0.46, 0); g.add(seat);
+  // Seat base
+  var seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.04, 0.42), seatMat);
+  seatBase.position.set(0, 0.43, 0); g.add(seatBase);
+
+  // Backrest (angled slightly)
+  var back = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 0.04), backMat);
+  back.position.set(0, 0.68, -0.19);
+  back.rotation.x = -0.12;
+  g.add(back);
+  // Back cushion
+  var backCush = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.03), cushMat);
+  backCush.position.set(0, 0.68, -0.19+0.035);
+  backCush.rotation.x = -0.12;
+  g.add(backCush);
+
+  // 4 chair legs
+  var clGeo = new THREE.CylinderGeometry(0.018, 0.015, 0.44, 8);
+  [[-0.17,-0.17],[0.17,-0.17],[-0.17,0.17],[0.17,0.17]].forEach(function(o){
+    var cl = new THREE.Mesh(clGeo, cLegMat);
+    cl.position.set(o[0], 0.22, o[1]); g.add(cl);
+  });
+
+  // Footrest bar (front pair)
+  var fr = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.02,0.02),cLegMat);
+  fr.position.set(0,0.14,0.17); g.add(fr);
+
+  g.position.set(cx2, 0, cz2);
+  g.rotation.y = ry;
+  g.traverse(function(m){ if(m.isMesh){ m.castShadow=true; m.receiveShadow=true; meshes.push(m); }});
+  scene.add(g);
+});
+
+// תאורת שולחן (נברשת/ספוט מעל)
+var tableLight = new THREE.PointLight(0xfff5e0, 0.5, 3.5);
+pl(tableLight, TCX, 2.20, TCZ); scene.add(tableLight);
+
+
+
+
+
+
+// ═══════════════════════════════════════════════════════
+//  פרגולה מאוחדת – ללא עמודים פנימיים
+//  כנף מזרח: x=4.00..6.25 (225cm), z=0..6.26 (626cm)
+//  כנף מערב: x=-0.41..4.00 (441cm), z=1.43..6.26 (483cm)
+//  גובה אחיד: 210cm
+//  קורת שדרה + כנפות + knee braces
+// ═══════════════════════════════════════════════════════
+
+// Track all pergola objects for show/hide
+var _prevMeshLen = meshes.length;
+var P_H   = 2.10;
+var PC_W  = 0.16;
+var RB_W  = 0.15, RB_H = 0.25;
+var WB_W  = 0.12, WB_H = 0.20;
+var RF_W  = 0.08, RF_H = 0.12;
+var RF2_W = 0.10, RF2_H= 0.14;
+var SLATW = 0.06, SLATH= 0.025;
+
+var woodRidge= new THREE.MeshStandardMaterial({color:0x5c3e20,roughness:0.7,metalness:0.0});
+var woodWing = new THREE.MeshStandardMaterial({color:0x6b4e2a,roughness:0.75,metalness:0.0});
+var woodRaft = new THREE.MeshStandardMaterial({color:0x7a5c38,roughness:0.72,metalness:0.0});
+var colMat   = new THREE.MeshStandardMaterial({color:0x5c4028,roughness:0.78,metalness:0.0});
+var metalMat = new THREE.MeshStandardMaterial({color:0x484848,roughness:0.25,metalness:0.9});
+var slatMat  = new THREE.MeshStandardMaterial({color:0x8a6840,roughness:0.7,metalness:0.0});
+var braceMat = new THREE.MeshStandardMaterial({color:0x3a2810,roughness:0.8,metalness:0.0});
+
+function pergCol(cx, cz) {
+  var col = new THREE.Mesh(new THREE.BoxGeometry(PC_W, P_H, PC_W), colMat);
+  pl(col, cx, P_H/2, cz); col.castShadow=true; scene.add(col); meshes.push(col);
+  var base=new THREE.Mesh(new THREE.BoxGeometry(PC_W+0.10,0.025,PC_W+0.10),metalMat);
+  pl(base,cx,0.012,cz); scene.add(base);
+  var cap=new THREE.Mesh(new THREE.BoxGeometry(PC_W+0.12,0.030,PC_W+0.12),metalMat);
+  pl(cap,cx,P_H+0.015,cz); scene.add(cap);
+}
+
+function kneeBrace(cx, cz, dirX) {
+  var brace=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.06,0.06),braceMat);
+  brace.rotation.z = dirX>0 ? -Math.PI/4 : Math.PI/4;
+  brace.position.set(cx+dirX*0.18, P_H-0.18, cz);
+  brace.castShadow=true; scene.add(brace); meshes.push(brace);
+}
+
+// ═══ עמודים (7) ══════════════════════════════════════════
+pergCol(4.00, 0);      pergCol(4.00, 1.43); pergCol(4.00, 6.26);
+pergCol(6.25, 0);      pergCol(6.25, 6.26);
+pergCol(-0.41,1.43);   pergCol(-0.41,6.26);
+
+// ═══ קורת שדרה ════════════════════════════════════════════
+var ridge=new THREE.Mesh(new THREE.BoxGeometry(RB_W,RB_H,6.26),woodRidge);
+pl(ridge, 4.00, P_H+RB_H/2, 3.13); ridge.castShadow=true;
+add(ridge,'קורת שדרה','חתך: 15×25 ס"מ | L=626 ס"מ\nנקודת חיבור שתי הכנפות');
+
+// ═══ קורות כנף מזרח ═══════════════════════════════════════
+[0, 1.43, 3.00, 4.50, 6.26].forEach(function(bz){
+  var b=new THREE.Mesh(new THREE.BoxGeometry(2.25,WB_H,WB_W),woodWing);
+  pl(b, 4.00+2.25/2, P_H+RB_H+WB_H/2, bz);
+  b.castShadow=true;
+  add(b,'קורת כנף מזרח','225 ס"מ | חתך: 12×20 ס"מ');
+});
+
+// ═══ קורות כנף מערב (כפולות) ══════════════════════════════
+[1.43, 3.00, 4.50, 6.26].forEach(function(bz){
+  [-0.08, 0.08].forEach(function(off){
+    var b=new THREE.Mesh(new THREE.BoxGeometry(4.41,WB_H,WB_W),woodWing);
+    pl(b, -0.41+4.41/2, P_H+RB_H+WB_H/2, bz+off);
+    b.castShadow=true;
+    add(b,'קורת כנף מערב כפולה','441 ס"מ | 2×12×20 ס"מ\nspan ארוך');
+  });
+  var steel=new THREE.Mesh(new THREE.BoxGeometry(4.41,0.012,0.10),metalMat);
+  pl(steel, -0.41+4.41/2, P_H+RB_H+0.006, bz); scene.add(steel); meshes.push(steel);
+});
+
+// ═══ Knee braces ══════════════════════════════════════════
+[[4.00,0],[4.00,1.43],[4.00,6.26]].forEach(function(c){ kneeBrace(c[0],c[1],0.5); kneeBrace(c[0],c[1],-0.5); });
+[[6.25,0],[6.25,6.26]].forEach(function(c){ kneeBrace(c[0],c[1],-0.5); });
+[[-0.41,1.43],[-0.41,6.26]].forEach(function(c){ kneeBrace(c[0],c[1],0.5); });
+
+// ═══ רצי מזרח ════════════════════════════════════════════
+var nRE=Math.round(2.25/0.56)+1;
+for(var i=0;i<=nRE;i++){
+  var rf=new THREE.Mesh(new THREE.BoxGeometry(RF_W,RF_H,6.26+0.20),woodRaft);
+  pl(rf, 4.00+i*(2.25/nRE), P_H+RB_H+WB_H+RF_H/2, 3.13);
+  rf.castShadow=true; scene.add(rf); meshes.push(rf);
+}
+
+// ═══ רצי מערב (כבדים) ═════════════════════════════════════
+var nRW=Math.round(4.41/0.55)+1;
+for(var j=0;j<=nRW;j++){
+  var rf2=new THREE.Mesh(new THREE.BoxGeometry(RF2_W,RF2_H,4.83+0.20),woodRaft);
+  pl(rf2, 4.00-j*(4.41/nRW), P_H+RB_H+WB_H+RF2_H/2, 1.43+4.83/2);
+  rf2.castShadow=true; scene.add(rf2); meshes.push(rf2);
+}
+
+// ═══ לוחות צל ════════════════════════════════════════════
+var nSE=Math.round(6.26/0.25);
+for(var si=0;si<nSE;si++){
+  var sl=new THREE.Mesh(new THREE.BoxGeometry(2.25,SLATH,SLATW),slatMat);
+  pl(sl, 4.00+2.25/2, P_H+RB_H+WB_H+RF_H+0.013, si*0.25+0.125);
+  scene.add(sl); meshes.push(sl);
+}
+var nSW=Math.round(4.83/0.25);
+for(var wi=0;wi<nSW;wi++){
+  var sl2=new THREE.Mesh(new THREE.BoxGeometry(4.41,SLATH,SLATW),slatMat);
+  pl(sl2, -0.41+4.41/2, P_H+RB_H+WB_H+RF2_H+0.013, 1.43+wi*0.25+0.125);
+  scene.add(sl2); meshes.push(sl2);
+}
+
+// Collect pergola meshes
+for(var _pi=_prevMeshLen;_pi<meshes.length;_pi++){pergMeshes.push(meshes[_pi]);}
+// ── LABELS ────────────────────────────────────────────────────────────────
+function lbl(t, x, y, z) {
+  var cv = document.createElement('canvas'); cv.width=220; cv.height=50;
+  var cx = cv.getContext('2d');
+  cx.fillStyle = 'rgba(0,0,0,0.84)'; cx.fillRect(0, 0, 220, 50);
+  cx.strokeStyle = '#ffa03c'; cx.lineWidth = 1.5; cx.strokeRect(1.5, 1.5, 217, 47);
+  cx.fillStyle = '#ffa03c'; cx.font = 'bold 16px Arial,sans-serif';
+  cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, 110, 25);
+  var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true }));
+  sp.scale.set(1.5, 0.34, 1); sp.position.set(x, y, z);
+  scene.add(sp); lbls.push(sp);
+}
+lbl('קיר צפון 225 ס"מ', 5.125, 2.2, 0.4);
+lbl('קיר מזרח 530 ס"מ – כיור | משטח | טאבון', 7.0, 2.1, 2.65);
+lbl('בר ישיבה – צלע שמאל ח', BAR_X-0.9, 1.9, BAR_Z+BAR_D/2);
+lbl('מנגל – תחתית ח', GX0+GW/2, 1.8, GZ0+GD/2+0.6);
+lbl('קיר יציאה לגינה | 441×250 ס"מ', 1.8, 2.8, 1.29-0.3);
+
+// ── ORBIT CONTROLS ────────────────────────────────────────────────────────
+var drag = false, shft = false, pm = { x: 0, y: 0 };
+var sph = { r: 11, t: -0.52, p: 0.65 };
+var tgt = new THREE.Vector3(2.5, 1.0, 3.2);
+
+function uc() {
+  camera.position.set(
+    tgt.x + sph.r * Math.sin(sph.p) * Math.sin(sph.t),
+    tgt.y + sph.r * Math.cos(sph.p),
+    tgt.z + sph.r * Math.sin(sph.p) * Math.cos(sph.t)
+  ); camera.lookAt(tgt);
+}
+uc();
+
+renderer.domElement.addEventListener('mousedown', function(e) { drag=true; shft=e.shiftKey; pm={x:e.clientX,y:e.clientY}; });
+renderer.domElement.addEventListener('mousemove', function(e) {
+  if(!drag) { hv(e); return; }
+  var dx=e.clientX-pm.x, dy=e.clientY-pm.y;
+  if(shft||e.buttons===4) {
+    var r=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),camera.position.clone().sub(tgt)).normalize();
+    tgt.addScaledVector(r,dx*0.007); tgt.y-=dy*0.007;
+  } else {
+    sph.t-=dx*0.007; sph.p=Math.max(0.08,Math.min(1.52,sph.p-dy*0.007));
+  }
+  pm={x:e.clientX,y:e.clientY}; uc();
+});
+renderer.domElement.addEventListener('mouseup', function() { drag=false; });
+renderer.domElement.addEventListener('wheel', function(e) {
+  sph.r=Math.max(3,Math.min(28,sph.r+e.deltaY*0.014)); uc(); e.preventDefault();
+}, { passive: false });
+
+var tp = null;
+renderer.domElement.addEventListener('touchstart', function(e) {
+  if(e.touches.length===1){drag=true; tp={x:e.touches[0].clientX,y:e.touches[0].clientY};}
+});
+renderer.domElement.addEventListener('touchmove', function(e) {
+  if(!drag||!tp||e.touches.length!==1) return;
+  sph.t-=(e.touches[0].clientX-tp.x)*0.007;
+  sph.p=Math.max(0.08,Math.min(1.52,sph.p-(e.touches[0].clientY-tp.y)*0.007));
+  tp={x:e.touches[0].clientX,y:e.touches[0].clientY}; uc(); e.preventDefault();
+}, { passive: false });
+renderer.domElement.addEventListener('touchend', function() { drag=false; });
+
+// ── HOVER ────────────────────────────────────────────────────────────────
+var rc = new THREE.Raycaster(), mv = new THREE.Vector2();
+var tt = document.getElementById('tt');
+function hv(e) {
+  var r = renderer.domElement.getBoundingClientRect();
+  mv.x = ((e.clientX-r.left)/r.width)*2-1;
+  mv.y = -((e.clientY-r.top)/r.height)*2+1;
+  rc.setFromCamera(mv, camera);
+  var h = rc.intersectObjects(objs);
+  if(h.length>0 && h[0].object.userData.name) {
+    var u = h[0].object.userData;
+    tt.style.display='block'; tt.style.left=(e.clientX+14)+'px'; tt.style.top=(e.clientY-22)+'px';
+    tt.innerHTML='<strong style="color:#ffa03c">'+u.name+'</strong><br>'+(u.info||'').replace(/\n/g,'<br>');
+  } else { tt.style.display='none'; }
+}
+
+// ── CAMERA PRESETS ───────────────────────────────────────────────────────
+function sv(n) {
+  if(n==='iso')    { sph={r:16,t:-0.38,p:0.60}; tgt.set(2.5,1.0,3.2); }
+  else if(n==='north') { sph={r:4,t:0.05,p:0.90}; tgt.set(5.125,1.2,0.3); }
+  else if(n==='west')  { sph={r:8,t:-0.05,p:0.82}; tgt.set(1.5,1.2,1.29); }
+  else if(n==='table') { sph={r:5,t:-0.5,p:0.75}; tgt.set(0.54,0.8,2.93); }
+  else if(n==='perg')  { sph={r:16,t:-0.50,p:0.52}; tgt.set(3.0,1.5,4.0); }
+  else if(n==='east')  { sph={r:8,t:Math.PI*0.48,p:0.92}; tgt.set(6.0,1.0,2.6); }
+  else if(n==='island'){ sph={r:5.5,t:-1.1,p:0.72}; tgt.set(4.6,1.0,4.0); }
+  else if(n==='top')   { sph={r:12,t:0,p:0.08};   tgt.set(3.8,0.0,2.8); }
+  uc();
+}
+function tL() { labV=!labV; lbls.forEach(function(l){l.visible=labV;}); document.getElementById('bl').classList.toggle('on',labV); }
+function tCab() {
+  var btn = document.getElementById('bcab');
+  var visible = cabMeshes.length > 0 && cabMeshes[0].visible;
+  cabMeshes.forEach(function(m){ m.visible = !visible; });
+  btn.classList.toggle('on', visible);
+  btn.textContent = visible ? '🗄 הצג ארונות' : '🗄 ארונות';
+}
+function tPerg() {
+  var btn = document.getElementById('bperg');
+  var vis = btn.classList.contains('on');
+  pergMeshes.forEach(function(m){ m.visible = vis; });
+  btn.classList.toggle('on', !vis);
+  btn.textContent = vis ? '🏗 הצג פרגולה' : '🏗 פרגולה';
+}
+function tWall() {
+  wallV=!wallV;
+  wallMeshes.forEach(function(m){ m.visible=wallV; });
+  var btn=document.getElementById('bwall');
+  btn.classList.toggle('on',!wallV);
+  btn.textContent = wallV ? '🧱 הסתר קירות' : '🧱 הצג קירות';
+}
+function tW() { wireV=!wireV; meshes.forEach(function(m){if(m.material)m.material.wireframe=wireV;}); document.getElementById('bw').classList.toggle('on',wireV); }
+
+// ── ANIMATE ──────────────────────────────────────────────────────────────
+var fc = 0;
+(function loop() {
+  requestAnimationFrame(loop); fc++;
+  rim.intensity = 1.6 + 0.35*Math.sin(fc*0.019);
+  fireL.intensity = 0.65 + 0.30*Math.sin(fc*0.085);
+  tabunL.intensity = 0.75 + 0.32*Math.sin(fc*0.071);
+  grillL.intensity = 0.70 + 0.30*Math.sin(fc*0.090);
+  pilotL.intensity = 0.25 + 0.12*Math.sin(fc*0.150);
+  renderer.render(scene, camera);
+})();
+
+window.addEventListener('resize', function() {
+  var w=cc.clientWidth, h=cc.clientHeight;
+  camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h);
+});
+
+setTimeout(function() {
+  var ld=document.getElementById('ld'); ld.style.opacity='0';
+  setTimeout(function(){ld.style.display='none';}, 500);
+  setTimeout(function(){
+    var nh=document.getElementById('nh');
+    if(nh){nh.style.opacity='0'; setTimeout(function(){nh.style.display='none';},1000);}
+  }, 5000);
+}, 700);
+
+} catch(e) {
+  var ld=document.getElementById('ld');
+  if(ld) ld.innerHTML='<div style="color:#f66;font-family:Arial;padding:20px;text-align:center;direction:ltr"><b>Error:</b><br>'+e.message+'</div>';
+}
+</script>
+
+<script>
+if('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('sw.js').then(function(reg) {
+      console.log('SW registered');
+    }).catch(function(e) { console.log('SW error', e); });
+  });
+}
+</script>
+
+<div id="install-bar" style="display:none;position:fixed;bottom:0;left:0;right:0;background:#1c1f28;border-top:1px solid #ffa03c;padding:10px 16px;z-index:9999;display:flex;align-items:center;justify-content:space-between;font-family:Heebo,sans-serif;">
+  <span style="color:#f0e6d0;font-size:13px;">📲 הוסף למסך הבית</span>
+  <div style="display:flex;gap:8px;">
+    <button onclick="installApp()" style="background:#ffa03c;border:none;color:#111;font-family:Heebo,sans-serif;font-size:12px;padding:7px 16px;border-radius:7px;cursor:pointer;font-weight:700;">התקן</button>
+    <button onclick="document.getElementById('install-bar').style.display='none'" style="background:transparent;border:1px solid #555;color:#999;font-family:Heebo,sans-serif;font-size:12px;padding:7px 12px;border-radius:7px;cursor:pointer;">לא עכשיו</button>
+  </div>
+</div>
+<script>
+var deferredPrompt;
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('install-bar').style.display = 'flex';
+});
+function installApp() {
+  document.getElementById('install-bar').style.display = 'none';
+  if(deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(function(){ deferredPrompt=null; }); }
+}
+window.addEventListener('appinstalled', function() {
+  document.getElementById('install-bar').style.display = 'none';
+});
+</script>
+</body>
+</html>
